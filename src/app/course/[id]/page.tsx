@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { connectDB } from "@/src/lib/mongodb";
 import Course from "@/src/models/Course";
 import Navbar from "@/src/components/layout/Navbar";
@@ -7,6 +8,40 @@ import { notFound } from "next/navigation";
 import AddToCartButton from "@/src/components/course/AddToCartButton";
 import EnrollButton from "@/src/components/course/EnrollButton";
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+
+  await connectDB();
+
+  const course = await Course.findById(id).lean();
+
+  if (!course) {
+    return {
+      title: "Course Not Found | LearnHub",
+      description: "The requested course could not be found.",
+    };
+  }
+
+  const typedCourse = JSON.parse(JSON.stringify(course));
+
+  return {
+    title: `${typedCourse.title} | LearnHub`,
+
+    description: typedCourse.description,
+
+    keywords: [
+      typedCourse.category,
+      typedCourse.level,
+      typedCourse.instructor,
+      "online course",
+      "LearnHub",
+    ],
+  };
+}
 export default async function CourseDetailsPage({
   params,
 }: {
